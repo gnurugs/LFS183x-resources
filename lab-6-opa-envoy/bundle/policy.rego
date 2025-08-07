@@ -6,12 +6,12 @@ import input.attributes.request.http.headers.authorization as bearer
 
 default allow := false
 
-allow {
+allow if {
 	token_is_valid
 	user_is_admin
 }
 
-allow {
+allow if {
 	token_is_valid
 	user_is_manager
 }
@@ -27,30 +27,30 @@ jwks := {
     }]
 }
 
-bearer_jwt := authz {
+bearer_jwt := authz if {
     split_token := split(bearer, "Bearer ")
 	authz := split_token[1]
 }
 
-token_is_valid := valid {
+token_is_valid := valid if {
 	[valid, header, payload] := io.jwt.decode_verify(bearer_jwt, {"cert": json.marshal(jwks), "aud": "employee-records"})
 }
 
-token_payload := payload {
+token_payload := payload if {
     [header, payload, signature] := io.jwt.decode(bearer_jwt)
 }
 
-user_is_admin := admin {
+user_is_admin := admin if {
 	admin := token_payload.is_admin
 }
 
-specific_user_request {
+specific_user_request if {
 	method == "GET"
     glob_url := "/api/employees/*"
     glob.match(glob_url, ["/"], path)
 }
 
-user_is_manager {
+user_is_manager if {
     specific_user_request
     split_path := split(path, "/")
     e_id := split_path[3]
